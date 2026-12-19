@@ -49,7 +49,18 @@ function asset(v,base){
 }
 const cssUrls=(s,base)=>s.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/gi,(m,v)=>'url("'+asset(v,base).replaceAll('"','%22')+'")')
 function resetUrls(){Object.values(urls).forEach(u=>URL.revokeObjectURL(u));urls={}}
+function startScreen(){
+ clearTimeout(saveTimer)
+ observer?.disconnect()
+ project=null
+ resetUrls()
+ document.body.classList.add('empty')
+ el('name').textContent='プロジェクト'
+ icons()
+}
 function openProject(p){
+ document.body.classList.remove('empty')
+ panelState()
  if(project)save()
  project=p;resetUrls();el('name').textContent=p.name;dialog.close();openPage(p.page);save()
 }
@@ -222,6 +233,7 @@ function paint(full=true){
  if(full)props()
 }
 function resize(){
+ if(!project)return
  let w=widths[device],avail=scrollBox.clientWidth*(preview?1:.92)
  scale=zoom||Math.min(avail/w,preview&&device===0?2:1)
  frame.contentDocument.documentElement.style.setProperty('--forma-vh',([8,10.24,8.44][device])+'px')
@@ -420,7 +432,7 @@ async function sample(){
 }
 async function projects(){
  save();let list=db?await request(table().getAll()):[]
- show('プロジェクト','<button id="load" class="primary">'+icon('folder-open')+'サイトを読み込む</button><button id="new">'+icon('plus')+'新規作成</button><button id="changeName">'+icon('pencil')+'現在の名前を変更</button><button id="template">'+icon('mountain')+'サンプルを開く（新規）</button><div class="muted">このブラウザに保存したサイト</div>'+list.map((p,i)=>'<div class="savedProject"><button id="p'+i+'" title="'+esc(p.name)+'">'+icon(p.id===project.id?'check':'file')+'<span>'+esc(p.name)+'<small>'+new Date(p.updated).toLocaleString('ja-JP')+'</small></span></button>'+btn('removeProject'+i,'trash-2',esc(p.name)+' を削除','removeProject')+'</div>').join('')+(list.length?'':'<div class="muted">保存したサイトはありません</div>'))
+ show('プロジェクト','<button id="load" class="primary">'+icon('folder-open')+'サイトを読み込む</button><button id="new">'+icon('plus')+'新規作成</button><button id="changeName">'+icon('pencil')+'現在の名前を変更</button><button id="template">'+icon('mountain')+'サンプルを開く（新規）</button><div class="muted">このブラウザに保存したサイト</div>'+list.map((p,i)=>'<div class="savedProject"><button id="p'+i+'" title="'+esc(p.name)+'">'+icon(p.id===project?.id?'check':'file')+'<span>'+esc(p.name)+'<small>'+new Date(p.updated).toLocaleString('ja-JP')+'</small></span></button>'+btn('removeProject'+i,'trash-2',esc(p.name)+' を削除','removeProject')+'</div>').join('')+(list.length?'':'<div class="muted">保存したサイトはありません</div>'))
  list.forEach((p,i)=>{
   on('p'+i,()=>openProject(p))
   on('removeProject'+i,()=>{
@@ -434,11 +446,11 @@ async function projects(){
       store.transaction.oncomplete=ok;store.transaction.onabort=fail
       store.delete(p.id)
      })
-     try{if(list.length===1)localStorage.setItem('forma-empty','1')}catch{}
      markRemoved(p.id);projectChannel?.postMessage(p.id)
-     if(project.id===p.id){
+     if(project?.id===p.id){
       const next=list.filter(x=>!removed.has(x.id)).sort((a,b)=>b.updated-a.updated)[0]
-      openProject(next||{id:crypto.randomUUID(),temporary:true,name:'無題のサイト',page:'index.html',files:{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body><h1>新しいサイト</h1></body></html>')}})
+      if(next)openProject(next)
+      else startScreen()
      }
      await projects();el('content').insertAdjacentHTML('afterbegin','<div role="status">削除しました</div>')
     }catch{button.disabled=false;button.textContent='再試行'}
@@ -446,7 +458,8 @@ async function projects(){
   })
  })
  on('load',importSite);on('template',sample)
- on('changeName',()=>{let n=prompt('プロジェクト名',project.name);if(n){delete project.temporary;project.name=n;el('name').textContent=n;save();dialog.close()}})
+ if(!project)el('changeName').remove()
+ else on('changeName',()=>{let n=prompt('プロジェクト名',project.name);if(n){delete project.temporary;project.name=n;el('name').textContent=n;save();dialog.close()}})
  on('new',()=>{let n=prompt('プロジェクト名','無題のサイト');if(n)create(n,{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n)+'</title></head><body><section style="padding:6%"><h1>新しいサイト</h1><p>テキストを入力</p></section></body></html>')})})
 }
 function download(bytes,name){
@@ -490,6 +503,7 @@ function closePanels(){
  panelState()
 }
 function keys(e){
+ if(!project)return
  if(dialog.open)return
  if(e.target.id==='code'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();el('apply').click();return}
  if(e.target.matches?.('.field input')&&['ArrowUp','ArrowDown'].includes(e.key)&&isFinite(e.target.value)){
@@ -516,7 +530,7 @@ function setup(){
  installTheme()
  el('devices').innerHTML=devices.map((n,i)=>btn('device'+i,n,labels[i],i?'':'on')).join('')+'<b></b><button id="zoom" title="ズーム"></button>'
  el('history').innerHTML=btn('undo','undo-2','元に戻す ⌘Z')+btn('redo','redo-2','やり直す ⇧⌘Z')
- el('palette').innerHTML=btn('toggleL','panel-left','左パネル')+'<b class="divider"></b>'+btn('pointer','mouse-pointer-2','選択','on')+btn('hand','hand','移動')+'<b></b>'+btn('insert','plus','要素を追加')+btn('type','type','テキスト')+btn('pic','image','画像')+btn('block','square','セクション')+'<b></b>'+btn('codeView','code-xml','コード編集')+'<b class="divider"></b>'+btn('toggleR','panel-right','右パネル')
+ el('palette').innerHTML=btn('toggleL','panel-left','左パネル')+'<b class="divider"></b>'+btn('insert','plus','要素を追加')+btn('type','type','テキスト')+btn('pic','image','画像')+btn('block','square','セクション')+'<b></b>'+btn('codeView','code-xml','コード編集')+'<b class="divider"></b>'+btn('toggleR','panel-right','右パネル')
  devices.forEach((_,i)=>on('device'+i,()=>{el('device'+device).classList.remove('on');device=i;el('device'+i).classList.add('on');zoom=0;resize()}))
  on('zoom',()=>{let z=[0,.25,.5,.75,1,1.25,1.5,2];show('ズーム',z.map((v,i)=>'<button id="z'+i+'">'+(v?v*100+'%':'画面に合わせる')+'</button>').join(''));z.forEach((v,i)=>on('z'+i,()=>{zoom=v;resize();dialog.close()}))})
  for(const id of ['left','right']){
@@ -542,30 +556,26 @@ function setup(){
  on('toggleR',()=>togglePanel('right'))
  panelState()
  on('undo',()=>restore(past,future));on('redo',()=>restore(future,past))
- on('project',projects);on('brand',projects);on('export',exportSite);on('import',importSite)
+ on('project',projects);on('brand',projects);on('export',exportSite);on('startImport',importSite);on('startProjects',projects)
  for(let id of ['layers','pages'])on(id,()=>{mode=id;tree();icons()})
  for(let id of ['design','source'])on(id,()=>{tab=id;props();icons()})
  on('codeView',()=>{togglePanel('right',true);el(tab==='source'?'design':'source').click()})
  on('preview',()=>{
- preview=!preview;document.body.classList.toggle('preview',preview);closePanels();el('pointer').click()
+ preview=!preview;document.body.classList.toggle('preview',preview);closePanels()
  el('preview').innerHTML=icon(preview?'x':'play')+'<span>'+(preview?'編集に戻る':'プレビュー')+'</span>';zoom=0;resize()
  })
  on('insert',add);on('add',add);on('type',()=>insert('p'));on('pic',()=>insert('img'));on('block',()=>insert('section'))
- for(let id of ['pointer','hand'])on(id,()=>{frame.style.pointerEvents=id==='hand'?'none':'';scrollBox.style.cursor=id==='hand'?'grab':'';for(let n of ['pointer','hand'])el(n).classList.toggle('on',n===id)})
- scrollBox.onpointerdown=e=>{if(!el('hand').classList.contains('on'))return;e.preventDefault();scrollBox.setPointerCapture(e.pointerId);scrollBox.onpointermove=m=>scrollBox.scrollBy(-m.movementX,-m.movementY)}
- scrollBox.onlostpointercapture=()=>scrollBox.onpointermove=null
  document.onkeydown=keys
  window.onresize=()=>{panelState();if(project)resize()}
 }
 async function init(){
  setup()
- let list=[]
- try{let r=indexedDB.open('forma',1);r.onupgradeneeded=()=>r.result.createObjectStore('sites',{keyPath:'id'});db=await request(r);list=await request(table().getAll())}catch{toast('ブラウザの保存機能が使えません')}
- let cleared=false
- try{cleared=localStorage.getItem('forma-empty')==='1'}catch{}
- if(list.length)openProject(list.sort((a,b)=>b.updated-a.updated)[0])
- else if(cleared)openProject({id:crypto.randomUUID(),temporary:true,name:'無題のサイト',page:'index.html',files:{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"></head><body><h1>新しいサイト</h1></body></html>')}})
- else await sample()
+ startScreen()
+ try{
+  const r=indexedDB.open('forma',1)
+  r.onupgradeneeded=()=>r.result.createObjectStore('sites',{keyPath:'id'})
+  db=await request(r)
+ }catch{toast('ブラウザの保存機能が使えません')}
 }
 frame.onload=()=>{frame.onload=null;init()}
 frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https:; style-src 'unsafe-inline'; font-src blob: data:; form-action 'none'; base-uri 'none'"><body></body>`
@@ -584,7 +594,7 @@ function desktop(){
   grip.onlostpointercapture=()=>{grip.classList.remove('dragging');grip.onpointermove=null}
   grip.ondblclick=()=>{document.body.style.removeProperty('--'+id);resize()}
  }
- el('import').insertAdjacentHTML('afterend','<button id="help">'+icon('keyboard')+'ショートカット</button>')
+ el('left').insertAdjacentHTML('beforeend','<button id="help">'+icon('keyboard')+'ショートカット</button>')
  on('help',()=>show('PC での操作',[
  ['保存','⌘ / Ctrl + S'],['元に戻す','⌘ / Ctrl + Z'],['やり直す','⇧ + ⌘ / Ctrl + Z'],['複製','⌘ / Ctrl + D'],['削除','Delete'],['前後に移動','Alt + ↑ / ↓'],['数値を増減','↑ / ↓ ・ Shift で 10 刻み'],['テキストを編集','ダブルクリック'],['要素を並べ替え','レイヤーをドラッグ'],['コンテナに入れる','Shift + ドロップ'],['幅を調整','左右の境界をドラッグ'],['プレビュー終了','Esc']].map(([k,v])=>'<div class="head">'+k+'<span class="muted">'+v+'</span></div>').join('')))
  ;[...outline.querySelectorAll('u')].forEach((h,i)=>{
