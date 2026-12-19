@@ -90,7 +90,6 @@ function sitesDialog(){
  modes.forEach((b,i)=>b.onclick=()=>display(i))
  display(0)
  on('savedFolder',chooseSavedFolder)
- el('siteURL').onkeydown=e=>{if(e.key==='Enter')el('fetchSite').click()}
  on('repair',()=>importPage(true))
  on('fetchSite',()=>importPage(false))
  async function importPage(repair){
