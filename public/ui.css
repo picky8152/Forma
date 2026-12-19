@@ -116,9 +116,28 @@ body.empty #start{display:grid;place-items:center;height:calc(100dvh - 64px);tex
 #start p{font-size:17px;margin:0 0 20px}
 .startActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #startProjects{grid-column:1/-1}
-#start button{padding:0 8px;min-height:44px;height:auto;white-space:normal;line-height:1.4}
-#start button svg{flex:none}
+#start button,#content .startActions button{justify-content:center;padding:0 8px;min-height:44px;height:auto;white-space:normal;line-height:1.4}
+.startActions button svg{flex:none}
 #start{overflow:auto}
-#startNew,#startProjects{border:1px solid var(--line);background:var(--panel,white)}
+#startProjects{border:1px solid var(--line);background:var(--panel,white)}
 
 body.starting #start{visibility:hidden}
+
+#startNew,#new{background:#fff;color:#232331;border:1px solid #dcdde4}
+#startNew:hover,#new:hover{border-color:var(--v);color:#6741cf}
+dialog[open]:has(#savedList){display:flex;flex-direction:column;max-height:min(85dvh,760px);overflow:hidden}
+dialog:has(#savedList) form{flex:none}
+#content:has(#savedList){display:flex;flex-direction:column;min-height:0}
+#content:has(#savedList)>:not(#savedList){flex:none}
+.savedHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#content #template{color:var(--v);font-size:13px;height:34px}
+#savedList{overflow-y:auto;overscroll-behavior:contain;min-height:0}
+#savedList:focus-visible{outline:2px solid var(--v);outline-offset:2px}
+
+#projectNameDialog{width:min(410px,94vw)}
+#projectNameDialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0;font-size:14px}
+#nameHeading{font-size:18px;margin-bottom:10px}
+#projectNameInput{height:42px}
+#projectNameDialog form>div{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+#projectNameDialog button{height:38px;padding-inline:16px}
+#projectNameDialog button:disabled{cursor:default;opacity:.45}

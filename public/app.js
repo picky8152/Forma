@@ -445,7 +445,18 @@ async function sample(){
 }
 async function projects(){
  save();let list=db?await request(table().getAll()):[]
- show('プロジェクト','<button id="load" class="primary">'+icon('folder-open')+'サイトを読み込む</button><button id="new">'+icon('plus')+'新規作成</button><button id="changeName">'+icon('pencil')+'現在の名前を変更</button><button id="template">'+icon('mountain')+'サンプルを開く（新規）</button><div class="muted">このブラウザに保存したサイト</div>'+list.map((p,i)=>'<div class="savedProject"><button id="p'+i+'" title="'+esc(p.name)+'">'+icon(p.id===project?.id?'check':'file')+'<span>'+esc(p.name)+'<small>'+new Date(p.updated).toLocaleString('ja-JP')+'</small></span></button>'+btn('removeProject'+i,'trash-2',esc(p.name)+' を削除','removeProject')+'</div>').join('')+(list.length?'':'<div class="muted">保存したサイトはありません</div>'))
+ const rows=list.map((p,i)=>'<div class="savedProject"><button id="p'+i+'" title="'+esc(p.name)+'">'+icon(p.id===project?.id?'check':'file')+'<span>'+esc(p.name)+'<small>'+new Date(p.updated).toLocaleString('ja-JP')+'</small></span></button>'+btn('removeProject'+i,'trash-2',esc(p.name)+' を削除','removeProject')+'</div>').join('')+(list.length?'':'<div class="muted">保存したサイトはありません</div>')
+ show('プロジェクト',`
+  <div class="startActions">
+   <button id="new">${icon('plus')}新規作成</button>
+   <button id="load" class="primary">${icon('folder-open')}サイトを読み込む</button>
+  </div>
+  <button id="changeName">${icon('pencil')}現在の名前を変更</button>
+  <div class="savedHeader">
+   <span class="muted" id="savedTitle">保存したサイト</span>
+   <button id="template" title="サンプルを新規プロジェクトとして開く">${icon('mountain')}サンプルページ</button>
+  </div>
+  <div id="savedList" role="region" aria-labelledby="savedTitle" tabindex="0">${rows}</div>`)
  list.forEach((p,i)=>{
   on('p'+i,()=>openProject(p))
   on('removeProject'+i,()=>{
@@ -472,11 +483,43 @@ async function projects(){
  })
  on('load',importSite);on('template',sample)
  if(!project)el('changeName').remove()
- else on('changeName',()=>{let n=prompt('プロジェクト名',project.name);if(n){delete project.temporary;project.name=n;el('name').textContent=n;save();dialog.close()}})
+ else on('changeName',()=>projectNameDialog(true))
  on('new',newProject)
 }
-function newProject(){
- let n=prompt('プロジェクト名','無題のサイト');if(n)create(n,{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n)+'</title></head><body><section style="padding:6%"><h1>新しいサイト</h1><p>テキストを入力</p></section></body></html>')})
+function newProject(){projectNameDialog(false)}
+function projectNameDialog(rename){
+ const modal=document.createElement('dialog')
+ modal.id='projectNameDialog'
+ modal.setAttribute('aria-labelledby','nameHeading')
+ modal.innerHTML=`<form>
+  <strong id="nameHeading">${rename?'プロジェクト名を変更':'新規作成'}</strong>
+  <label for="projectNameInput">プロジェクト名</label>
+  <input id="projectNameInput" autocomplete="off" autofocus>
+  <div><button type="button" id="cancelName">キャンセル</button>
+  <button class="primary" type="submit">${rename?'変更する':'作成する'}</button></div>
+ </form>`
+ document.body.append(modal)
+ const input=modal.querySelector('input'),submit=modal.querySelector('[type=submit]')
+ input.value=rename?project.name:'無題のサイト'
+ input.oninput=()=>{submit.disabled=!input.value.trim()}
+ input.oninput()
+ modal.querySelector('#cancelName').onclick=()=>modal.close()
+ modal.onclose=()=>modal.remove()
+ modal.querySelector('form').onsubmit=e=>{
+  e.preventDefault()
+  const n=input.value.trim()
+  if(!n)return
+  modal.close()
+  if(rename){
+   delete project.temporary
+   project.name=n
+   el('name').textContent=n
+   save()
+   dialog.close()
+  }else create(n,{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n)+'</title></head><body><section style="padding:6%"><h1>新しいサイト</h1><p>テキストを入力</p></section></body></html>')})
+ }
+ modal.showModal()
+ input.select()
 }
 function download(bytes,name){
  let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([bytes]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dialog.close()
@@ -520,7 +563,7 @@ function closePanels(){
 }
 function keys(e){
  if(!project)return
- if(dialog.open)return
+ if(document.querySelector('dialog[open]'))return
  if(e.target.id==='code'&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();el('apply').click();return}
  if(e.target.matches?.('.field input')&&['ArrowUp','ArrowDown'].includes(e.key)&&isFinite(e.target.value)){
  e.preventDefault();e.target.value=+(+e.target.value+(e.shiftKey?10:1)*(e.key==='ArrowUp'?1:-1)).toFixed(2);e.target.dispatchEvent(new Event('input'));return
