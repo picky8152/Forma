@@ -61,7 +61,7 @@ function sitesDialog(){
  <div class="row seg" id="loadModes"><button>URL</button><button>ファイル・フォルダ</button><button>HTML 貼り付け</button></div>
  <div class="loadPane">
  <label for="siteURL">公開ページの URL</label>
- <input type="url" id="siteURL" placeholder="https://example.com/">
+ <input type="text" inputmode="url" id="siteURL" placeholder="example.com/">
  <label><input type="checkbox" id="followPages" checked style="width:auto;height:auto"> 静的サイトの内部リンクも読み込む（最大30ページ）</label>
  <button class="primary" id="fetchSite">${icon('cloud-download')}公開ページを取り込む</button>
  <button id="repair" class="site-action">現在のページの不足画像だけを取得</button>
@@ -96,8 +96,11 @@ function sitesDialog(){
  async function importPage(repair){
   let url
   const status=el('siteStatus'),buttons=dialog.querySelectorAll('#content button')
-  try{url=new URL(el('siteURL').value.trim().replace(/^http:/i,'https:'));if(url.hostname==='parcel-note-mint-jp.primweaver8.chatgpt.site'||(url.hostname==='xn--m8jta9d5c.com'&&['/parcelnote','/parcelnote/','/percelnote'].includes(url.pathname)))url=new URL('https://xn--m8jta9d5c.com/percelnote/');if(!isSite(url)||url.host===location.host)throw Error()}
-  catch{status.textContent='対応する公開サイトの HTTPS URL を入力してください。';return}
+  try{const input=el('siteURL').value.trim()
+   if(!input||/^(?!https?:)[a-z][a-z0-9+.-]*:\/\//i.test(input))throw Error()
+   url=new URL('https://'+input.replace(/^(?:https?:)?\/\//i,''))
+   if(url.hostname==='parcel-note-mint-jp.primweaver8.chatgpt.site'||(url.hostname==='xn--m8jta9d5c.com'&&['/parcelnote','/parcelnote/','/percelnote'].includes(url.pathname)))url=new URL('https://xn--m8jta9d5c.com/percelnote/');if(!isSite(url)||url.host===location.host)throw Error()}
+  catch{status.textContent='公開サイトのドメインまたは URL を入力してください。';return}
   buttons.forEach(b=>b.disabled=true)
   const controller=new AbortController()
   dialog.addEventListener('close',()=>controller.abort(),{once:true})

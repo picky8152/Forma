@@ -49,7 +49,19 @@ function asset(v,base){
 }
 const cssUrls=(s,base)=>s.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/gi,(m,v)=>'url("'+asset(v,base).replaceAll('"','%22')+'")')
 function resetUrls(){Object.values(urls).forEach(u=>URL.revokeObjectURL(u));urls={}}
+const lastProjectKey='forma-last-project'
+function rememberProject(id){
+ try{localStorage.setItem(lastProjectKey,id)}catch{}
+}
+function goHome(){
+ if(preview)el('preview').click()
+ save()
+ startScreen()
+}
 function startScreen(){
+ rememberProject('')
+ document.body.classList.remove('wide','wide-left')
+ closePanels()
  clearTimeout(saveTimer)
  observer?.disconnect()
  project=null
@@ -59,6 +71,7 @@ function startScreen(){
  icons()
 }
 function openProject(p){
+ rememberProject(p.id)
  document.body.classList.remove('empty')
  panelState()
  if(project)save()
@@ -460,7 +473,10 @@ async function projects(){
  on('load',importSite);on('template',sample)
  if(!project)el('changeName').remove()
  else on('changeName',()=>{let n=prompt('プロジェクト名',project.name);if(n){delete project.temporary;project.name=n;el('name').textContent=n;save();dialog.close()}})
- on('new',()=>{let n=prompt('プロジェクト名','無題のサイト');if(n)create(n,{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n)+'</title></head><body><section style="padding:6%"><h1>新しいサイト</h1><p>テキストを入力</p></section></body></html>')})})
+ on('new',newProject)
+}
+function newProject(){
+ let n=prompt('プロジェクト名','無題のサイト');if(n)create(n,{'index.html':enc('<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(n)+'</title></head><body><section style="padding:6%"><h1>新しいサイト</h1><p>テキストを入力</p></section></body></html>')})
 }
 function download(bytes,name){
  let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([bytes]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dialog.close()
@@ -556,7 +572,7 @@ function setup(){
  on('toggleR',()=>togglePanel('right'))
  panelState()
  on('undo',()=>restore(past,future));on('redo',()=>restore(future,past))
- on('project',projects);on('brand',projects);on('export',exportSite);on('startImport',importSite);on('startProjects',projects)
+ on('project',projects);on('brand',goHome);on('startNew',newProject);on('export',exportSite);on('startImport',importSite);on('startProjects',projects)
  for(let id of ['layers','pages'])on(id,()=>{mode=id;tree();icons()})
  for(let id of ['design','source'])on(id,()=>{tab=id;props();icons()})
  on('codeView',()=>{togglePanel('right',true);el(tab==='source'?'design':'source').click()})
@@ -570,12 +586,26 @@ function setup(){
 }
 async function init(){
  setup()
- startScreen()
  try{
   const r=indexedDB.open('forma',1)
   r.onupgradeneeded=()=>r.result.createObjectStore('sites',{keyPath:'id'})
   db=await request(r)
- }catch{toast('ブラウザの保存機能が使えません')}
+  const previous=await previousProject()
+  if(previous&&previous.files?.[previous.page])openProject(previous)
+  else startScreen()
+ }catch{
+  startScreen()
+  toast('保存したプロジェクトを復元できませんでした')
+ }finally{document.body.classList.remove('starting')}
+}
+async function previousProject(){
+ let id
+ try{id=localStorage.getItem(lastProjectKey)}catch{return null}
+ if(id==='')return null
+ if(id)return request(table().get(id))
+ // Older versions did not track which project was open.
+ const saved=await request(table().getAll())
+ return saved.sort((a,b)=>b.updated-a.updated)[0]
 }
 frame.onload=()=>{frame.onload=null;init()}
 frame.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data: https:; style-src 'unsafe-inline'; font-src blob: data:; form-action 'none'; base-uri 'none'"><body></body>`

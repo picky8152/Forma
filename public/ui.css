@@ -116,4 +116,6 @@ body.empty #start{display:grid;place-items:center;height:calc(100dvh - 64px);tex
 #start p{font-size:17px;margin:0 0 20px}
 #start .row{justify-content:center;flex-wrap:wrap;gap:12px}
 #start button{padding:0 18px;height:42px}
-#startProjects{border:1px solid var(--line);background:var(--panel,white)}
+#startNew,#startProjects{border:1px solid var(--line);background:var(--panel,white)}
+
+body.starting #start{visibility:hidden}
