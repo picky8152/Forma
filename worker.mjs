@@ -3,7 +3,7 @@ async function inspect(request){
  let stage='request'
  try{
   const origin=request.headers.get('Origin')
-  const direct=origin==='https://picky8152.github.io'
+  const direct=origin==='https://xn--m8jta9d5c.com'||origin==='https://picky8152.github.io'
   if(direct){
    headers['Access-Control-Allow-Origin']=origin
    headers['Access-Control-Expose-Headers']='X-Forma-Type, X-Forma-Charset, X-Forma-Location, X-Forma-Error'

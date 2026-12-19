@@ -1,5 +1,5 @@
 function sitesHost(u){
- return u.hostname.endsWith('.chatgpt.site')||u.hostname==='picky8152.github.io'
+ return u.hostname==='xn--m8jta9d5c.com'||u.hostname.endsWith('.chatgpt.site')||u.hostname==='picky8152.github.io'
 }
 function isSite(u){
  const host=u.hostname
