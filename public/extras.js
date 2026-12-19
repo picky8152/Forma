@@ -65,7 +65,7 @@ function sitesDialog(){
  <label><input type="checkbox" id="followPages" checked style="width:auto;height:auto"> 静的サイトの内部リンクも読み込む（最大30ページ）</label>
  <button class="primary" id="fetchSite">${icon('cloud-download')}公開ページを取り込む</button>
  <button id="repair" class="site-action">現在のページの不足画像だけを取得</button>
- <div class="muted">静的サイトや ChatGPT Sites のページと、同じサイトの画像・CSS を取り込みます。外部サイトのスクリプトは取り除きます。</div>
+ <div class="muted">静的サイトのページと、同じサイトの画像・CSS を取り込みます。外部サイトのスクリプトは取り除きます。</div>
  </div>
  <div class="loadPane" hidden>
  <button class="primary" id="upload">${icon('upload')}ZIP・HTML を開く</button>
