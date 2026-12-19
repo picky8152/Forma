@@ -14,8 +14,8 @@ node build.mjs
 
 ## 構成
 
-- `docs/` にエディタ本体、サンプル、フォント、ライブラリとライセンスを収録しています。
+- リポジトリ直下にエディタ本体、サンプル、フォント、ライブラリとライセンスを収録しています。
 - `worker.mjs` はURL 取り込み用の `/api/inspect` を処理します。
 - `build.mjs` はURL 検査用のコードを Worker にまとめます。
 
-GitHub Pages は main の /docs から配信します。URL 取り込み用 API は Sites で別途デプロイします。
+GitHub Pages は main のルートディレクトリ から配信します。URL 取り込み用 API は Sites で別途デプロイします。
