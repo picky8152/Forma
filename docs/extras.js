@@ -99,7 +99,7 @@ function sitesDialog(){
   try{const input=el('siteURL').value.trim()
    if(!input||/^(?!https?:)[a-z][a-z0-9+.-]*:\/\//i.test(input))throw Error()
    url=new URL('https://'+input.replace(/^(?:https?:)?\/\//i,''))
-   if(url.hostname==='parcel-note-mint-jp.primweaver8.chatgpt.site'||(url.hostname==='xn--m8jta9d5c.com'&&['/parcelnote','/parcelnote/','/percelnote'].includes(url.pathname)))url=new URL('https://xn--m8jta9d5c.com/percelnote/');if(!isSite(url)||url.host===location.host)throw Error()}
+   if(url.hostname==='parcel-note-mint-jp.primweaver8.chatgpt.site'||(url.hostname==='xn--m8jta9d5c.com'&&['/parcelnote','/parcelnote/','/percelnote'].includes(url.pathname)))url=new URL('https://picky8152.github.io/percelnote/');if(!isSite(url))throw Error()}
   catch{status.textContent='公開サイトのドメインまたは URL を入力してください。';return}
   buttons.forEach(b=>b.disabled=true)
   const controller=new AbortController()
@@ -109,10 +109,10 @@ function sitesDialog(){
    const files=Object.create(null),seen=new Set(),queue=[]
    let total=0,failed=0
    async function get(u,hops=0){
-    const r=await fetch('/api/inspect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u.href}),signal:controller.signal})
+    const r=await fetch('https://forma-studio-jp-7kd9.primweaver8.chatgpt.site/api/inspect',{credentials:'omit',method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({url:u.href}),signal:controller.signal})
     if(r.headers.has('X-Forma-Location')){
      const target=new URL(r.headers.get('X-Forma-Location'))
-     if(hops>=4||!isSite(target)||target.host===location.host)throw Error()
+     if(hops>=4||!isSite(target))throw Error()
      return get(target,hops+1)
     }
     if(!r.ok||!r.headers.has('X-Forma-Type')){

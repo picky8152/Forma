@@ -3,7 +3,7 @@ async function inspect(request){
  let stage='request'
  try{
   const origin=request.headers.get('Origin')
-  const direct=origin==='https://xn--m8jta9d5c.com'
+  const direct=['https://xn--m8jta9d5c.com','https://picky8152.github.io'].includes(origin)
   if(direct){
    headers['Access-Control-Allow-Origin']=origin
    headers['Access-Control-Expose-Headers']='X-Forma-Type, X-Forma-Charset, X-Forma-Location, X-Forma-Error'
@@ -19,7 +19,7 @@ async function inspect(request){
   stage='network'
   const response=await fetch(url.href,{
    redirect:'manual',signal:AbortSignal.timeout(14000),
-   headers:{'User-Agent':'Forma/1.0 (+https://xn--m8jta9d5c.com/forma/)','Accept':'text/html,text/css,image/*,*/*;q=0.8','Accept-Language':'ja,en;q=0.7','Accept-Encoding':'identity'}
+   headers:{'User-Agent':'Forma/1.0 (+https://picky8152.github.io/Forma/)','Accept':'text/html,text/css,image/*,*/*;q=0.8','Accept-Language':'ja,en;q=0.7','Accept-Encoding':'identity'}
   })
   if([301,302,303,307,308].includes(response.status)&&response.headers.has('location')){
    const next=new URL(response.headers.get('location'),url)
@@ -53,7 +53,6 @@ async function inspect(request){
 export default {async fetch(request){
  const path=new URL(request.url).pathname
  if(path==='/api/inspect')return inspect(request)
- const file=assets[path==='/'?'/index.html':path]
- if(!file)return new Response('Not found',{status:404})
- return new Response(Uint8Array.from(atob(file[1]),c=>c.charCodeAt(0)),{headers:{'Content-Type':file[0],'Cache-Control':'private, no-cache','X-Content-Type-Options':'nosniff'}})
+ if(path==='/' || path==='/index.html')return Response.redirect('https://picky8152.github.io/Forma/',302)
+ return new Response('Not found',{status:404})
 }}

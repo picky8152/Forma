@@ -1,6 +1,6 @@
 # Forma
 
-[Forma](https://ぴっきぃ.com/forma/) は、PCのブラウザで静的サイトを編集できるサイトエディタです。URL、ZIP、HTML、保存済みフォルダから取り込み、デザインとコードの両方から編集できます。プロジェクトはブラウザ内に保存されます。
+[Forma](https://picky8152.github.io/Forma/) は、PCのブラウザで静的サイトを編集できるサイトエディタです。URL、ZIP、HTML、保存済みフォルダから取り込み、デザインとコードの両方から編集できます。プロジェクトはブラウザ内に保存されます。
 
 ## ビルド
 
@@ -14,8 +14,8 @@ node build.mjs
 
 ## 構成
 
-- `public/` にエディタ本体、サンプル、フォント、ライブラリとライセンスを収録しています。
-- `worker.mjs` は静的ファイルの配信と URL 取り込み用の `/api/inspect` を処理します。
-- `build.mjs` は配信ファイルを Worker にまとめます。
+- `docs/` にエディタ本体、サンプル、フォント、ライブラリとライセンスを収録しています。
+- `worker.mjs` はURL 取り込み用の `/api/inspect` を処理します。
+- `build.mjs` はURL 検査用のコードを Worker にまとめます。
 
-静的ファイルだけを配信する場合、URL 取り込みには別途 API が必要です。外部サイトの JavaScript は取り込み時に除去されます。
+GitHub Pages は main の /docs から配信します。URL 取り込み用 API は Sites で別途デプロイします。
