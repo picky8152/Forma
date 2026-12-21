@@ -1,3 +1,44 @@
+async function githubDevice(request) {
+  const origin = request.headers.get('Origin')
+  if (!['https://xn--m8jta9d5c.com', 'https://picky8152.github.io'].includes(origin)) {
+    return new Response(null, {status: 403})
+  }
+  const headers = {'Access-Control-Allow-Origin': origin, 'Cache-Control': 'no-store', Vary: 'Origin'}
+  const reply = (value, status = 200) => Response.json(value, {headers, status})
+  if (request.method !== 'POST' || !request.headers.get('Content-Type')?.startsWith('text/plain')) {
+    return reply({error: 'invalid_request'}, 400)
+  }
+  try {
+    const {client_id, device_code} = await request.json()
+    if (typeof client_id !== 'string' || !/^Iv[A-Za-z0-9.]{12,32}$/.test(client_id)) {
+      return reply({error: 'invalid_client'}, 400)
+    }
+    const body = new URLSearchParams({client_id})
+    if (device_code !== undefined) {
+      if (typeof device_code !== 'string' || !/^[a-zA-Z0-9_-]{30,128}$/.test(device_code)) {
+        return reply({error: 'invalid_code'}, 400)
+      }
+      body.set('device_code', device_code)
+      body.set('grant_type', 'urn:ietf:params:oauth:grant-type:device_code')
+    }
+    const endpoint = device_code ? 'oauth/access_token' : 'device/code'
+    const result = await fetch('https://github.com/login/' + endpoint, {
+      method: 'POST', body: body.toString(), redirect: 'manual', signal: AbortSignal.timeout(12000),
+      headers: {Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'Forma-editor'}
+    })
+    if (!result.headers.get('content-type')?.includes('application/json')) {
+      return reply({error: 'unexpected_response', status: result.status}, 502)
+    }
+    const data = await result.json()
+    if (data.error) return reply({error: data.error})
+    if (!result.ok) return reply({error: 'unavailable'}, 502)
+    if (device_code) return reply({access_token: data.access_token})
+    return reply({device_code: data.device_code, user_code: data.user_code,
+                  expires_in: data.expires_in, interval: data.interval})
+  } catch (error) {
+    return reply({error: error.name === 'TimeoutError' ? 'timeout' : 'network'}, 502)
+  }
+}
 async function inspect(request){
  const headers={'Cache-Control':'private, no-store','Content-Type':'application/octet-stream','X-Content-Type-Options':'nosniff'}
  let stage='request'
@@ -52,6 +93,7 @@ async function inspect(request){
 }
 export default {async fetch(request){
  const path=new URL(request.url).pathname
+ if(path==='/api/github/device')return githubDevice(request)
  if(path==='/api/inspect')return inspect(request)
  if(path==='/' || path==='/index.html')return Response.redirect('https://picky8152.github.io/Forma/',302)
  return new Response('Not found',{status:404})

@@ -143,3 +143,13 @@ dialog:has(#savedList) form{flex:none}
 #projectNameDialog button:disabled{cursor:default;opacity:.45}
 
 .dark #pikki img{filter:drop-shadow(1px 0 0 white) drop-shadow(-1px 0 0 white) drop-shadow(0 1px 0 white) drop-shadow(0 -1px 0 white)}
+
+#ghBody,#ghReviewArea{display:grid;gap:12px;min-width:0}
+#ghBody a{color:var(--v);overflow-wrap:anywhere}
+#ghBody summary{cursor:pointer}
+#ghBody details p{margin-block:10px;font-size:13px}
+#ghCode{font-size:24px;letter-spacing:.08em;text-align:center}
+#ghBody pre{max-height:180px;overflow:auto;font-size:12px}
+#ghStatus{overflow-wrap:anywhere;color:var(--sub)}
+#content #ghBody button,#content #ghEnd{justify-content:center}
+#ghStatus:empty,#ghReviewArea:empty{display:none}

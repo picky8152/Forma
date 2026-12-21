@@ -525,7 +525,8 @@ function download(bytes,name){
  let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([bytes]));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);dialog.close()
 }
 function exportSite(){
- show('書き出し','<button id="zip" class="primary">'+icon('folder-archive')+'サイト全体を ZIP で保存</button><button id="single">'+icon('file-code')+'現在の HTML のみ保存</button><button id="copy">'+icon('copy')+'HTML をコピー</button><div class="muted">画像・CSS を含める場合は ZIP を選択してください。既存の ChatGPT Sites に反映するには、編集版を ChatGPT に添付し、対象サイトと変更内容を指定してください。書き出しには元のスクリプトが含まれます。</div>')
+ show('書き出し','<button id="githubPublish">'+icon('github')+'GitHub にコミットして公開</button><button id="zip" class="primary">'+icon('folder-archive')+'サイト全体を ZIP で保存</button><button id="single">'+icon('file-code')+'現在の HTML のみ保存</button><button id="copy">'+icon('copy')+'HTML をコピー</button><div class="muted">画像・CSS を含める場合は ZIP を選択してください。既存の ChatGPT Sites に反映するには、編集版を ChatGPT に添付し、対象サイトと変更内容を指定してください。書き出しには元のスクリプトが含まれます。</div>')
+ on('githubPublish',githubPublish)
  on('zip',()=>download(fflate.zipSync(project.files,{level:3}),project.name+'.zip'))
  on('single',()=>download(project.files[file()],file().split('/').pop()))
  on('copy',async()=>{try{await navigator.clipboard.writeText(dec(project.files[file()]));dialog.close();toast('コピーしました')}catch{el('content').innerHTML='<textarea rows="10">'+esc(dec(project.files[file()]))+'</textarea>';$('dialog textarea').select()}})
